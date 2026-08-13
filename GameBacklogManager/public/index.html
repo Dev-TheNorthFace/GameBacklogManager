@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0d18" />
+  <title>Game Backlog Manager</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🎮</div>
+        <div><strong>GameVault</strong><span>ULTIMATE</span></div>
+      </div>
+      <nav>
+        <button class="nav-btn active" data-view="library">▦ <span>Bibliothèque</span></button>
+        <button class="nav-btn" data-filter-status="Backlog">◷ <span>Backlog</span></button>
+        <button class="nav-btn" data-filter-status="En cours">▶ <span>En cours</span></button>
+        <button class="nav-btn" data-filter-status="Terminé">✓ <span>Terminés</span></button>
+        <button class="nav-btn" data-filter-favorite="1">★ <span>Favoris</span></button>
+        <button class="nav-btn" data-filter-wishlist="1">♡ <span>Wishlist</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <button id="backupBtn" class="nav-btn">⇩ <span>Exporter</span></button>
+        <button id="importBtn" class="nav-btn">⇧ <span>Importer</span></button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden />
+        <button id="themeBtn" class="nav-btn">◐ <span>Thème</span></button>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">COLLECTION PERSONNELLE</p>
+          <h1>Mon Game Backlog</h1>
+          <p class="subtitle">Ta collection, ta progression, tes objectifs.</p>
+        </div>
+        <button id="addGameBtn" class="primary">＋ Ajouter un jeu</button>
+      </header>
+
+      <section id="stats" class="stats"></section>
+
+      <section class="dashboard-grid">
+        <article class="panel progress-panel">
+          <div class="panel-head"><div><p class="eyebrow">PROGRESSION</p><h2>Vue d'ensemble</h2></div><strong id="completionRate">0%</strong></div>
+          <div class="progress-track"><div id="completionBar" class="progress-fill"></div></div>
+          <div id="statusBreakdown" class="status-breakdown"></div>
+        </article>
+        <article class="panel chart-panel">
+          <div class="panel-head"><div><p class="eyebrow">PLATEFORMES</p><h2>Top collection</h2></div></div>
+          <div id="platformChart" class="bars"></div>
+        </article>
+      </section>
+
+      <section class="toolbar panel">
+        <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Rechercher titre, développeur, tag..." /></div>
+        <select id="platformFilter"><option value="">Toutes les plateformes</option></select>
+        <select id="statusFilter"><option value="">Tous les statuts</option></select>
+        <select id="genreFilter"><option value="">Tous les genres</option></select>
+        <select id="sortFilter">
+          <option value="updated_desc">Récemment modifiés</option>
+          <option value="title_asc">Titre A → Z</option>
+          <option value="rating_desc">Meilleure note</option>
+          <option value="hours_desc">Plus joué</option>
+          <option value="priority_desc">Priorité</option>
+          <option value="progress_desc">Progression</option>
+          <option value="year_desc">Plus récent</option>
+        </select>
+        <button id="clearFilters" class="secondary compact">Réinitialiser</button>
+      </section>
+
+      <div class="library-head">
+        <div><h2>Bibliothèque</h2><span id="resultCount">0 jeu</span></div>
+        <div class="view-switch"><button id="gridView" class="active" title="Grille">▦</button><button id="listView" title="Liste">☷</button></div>
+      </div>
+
+      <section id="gamesGrid" class="games-grid"></section>
+      <div id="emptyState" class="empty hidden"><div>🎮</div><h3>Aucun jeu trouvé</h3><p>Ajoute ton premier jeu ou modifie tes filtres.</p></div>
+      <footer>GameVault Ultimate · Données stockées localement dans SQLite</footer>
+    </main>
+  </div>
+
+  <dialog id="gameDialog">
+    <form id="gameForm">
+      <div class="dialog-head">
+        <div><p class="eyebrow">FICHE DU JEU</p><h2 id="dialogTitle">Ajouter un jeu</h2></div>
+        <button type="button" id="closeDialog" class="icon-btn">✕</button>
+      </div>
+      <input type="hidden" id="gameId" />
+
+      <div class="form-section">
+        <h3>Informations</h3>
+        <div class="form-grid">
+          <label class="wide">Titre *<input id="title" required maxlength="120" placeholder="Ex. Elden Ring" /></label>
+          <label>Plateforme *<input id="platform" required maxlength="60" placeholder="PS5" list="platformSuggestions" /></label>
+          <datalist id="platformSuggestions"></datalist>
+          <label>Statut<select id="status"></select></label>
+          <label>Genre<input id="genre" maxlength="80" placeholder="Action RPG" list="genreSuggestions" /></label>
+          <datalist id="genreSuggestions"></datalist>
+          <label>Développeur<input id="developer" maxlength="120" placeholder="FromSoftware" /></label>
+          <label>Année de sortie<input id="releaseYear" type="number" min="1950" max="2200" placeholder="2022" /></label>
+          <label class="wide">URL de la jaquette<input id="coverUrl" type="url" placeholder="https://..." /></label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Progression</h3>
+        <div class="form-grid">
+          <label>Heures jouées<input id="hoursPlayed" type="number" min="0" step="0.1" value="0" /></label>
+          <label>Progression %<input id="completionPercent" type="number" min="0" max="100" step="1" value="0" /></label>
+          <label>Trophées obtenus<input id="trophiesEarned" type="number" min="0" step="1" value="0" /></label>
+          <label>Trophées total<input id="trophiesTotal" type="number" min="0" step="1" value="0" /></label>
+          <label>Note /10<input id="rating" type="number" min="0" max="10" step="0.1" placeholder="9.5" /></label>
+          <label>Priorité<select id="priority"><option value="1">1 · Faible</option><option value="2">2</option><option value="3" selected>3 · Normale</option><option value="4">4</option><option value="5">5 · Haute</option></select></label>
+          <label>Commencé le<input id="startedAt" type="date" /></label>
+          <label>Terminé le<input id="completedAt" type="date" /></label>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Classement personnel</h3>
+        <div class="check-row">
+          <label class="check"><input id="favorite" type="checkbox" /> <span>★ Favori</span></label>
+          <label class="check"><input id="wishlist" type="checkbox" /> <span>♡ Wishlist</span></label>
+        </div>
+        <label>Tags<input id="tags" maxlength="300" placeholder="soulslike, coop, difficile" /></label>
+        <label>Notes<textarea id="notes" rows="4" maxlength="3000" placeholder="Tes impressions, DLC à faire, objectifs..."></textarea></label>
+      </div>
+
+      <p id="formError" class="error hidden"></p>
+      <div class="dialog-actions"><button type="button" id="cancelBtn" class="secondary">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" class="confirm-dialog">
+    <div><h2 id="confirmTitle">Confirmation</h2><p id="confirmText"></p><div class="dialog-actions"><button id="confirmCancel" class="secondary">Annuler</button><button id="confirmOk" class="danger-btn">Confirmer</button></div></div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
